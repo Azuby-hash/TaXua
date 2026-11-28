@@ -91,7 +91,7 @@ body.sel .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 #st{position:relative;flex:1;overflow:hidden}
 #tr{position:absolute;inset:0}
 .sl{position:absolute;top:0;bottom:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.sl img{display:block;max-width:none;background-size:100% 100%;transform-origin:50% 50%;will-change:transform;-webkit-user-drag:none;user-select:none}
+.sl img{display:block;flex:none;max-width:none;max-height:none;background-size:100% 100%;transform-origin:50% 50%;-webkit-user-drag:none;user-select:none}
 .nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:46px;height:64px;border:0;border-radius:10px;background:rgba(0,0,0,.35);color:#fff;font-size:26px;cursor:pointer}
 .nav:hover{background:rgba(0,0,0,.6)}
 .nav.l{left:8px}.nav.r{right:8px}
@@ -276,7 +276,8 @@ function fill(sl,p){const im=sl.firstChild;if(!p){im.removeAttribute('src');im.s
  if(sl.dataset.n===p.n&&im.style.display!=='none'){const[w,h]=fitOf(p);im.style.width=w+'px';im.style.height=h+'px';im.style.transform='none';return;}
  sl.dataset.n=p.n;const[w,h]=fitOf(p);im.style.cssText=`width:${w}px;height:${h}px;background-image:url("${U.nho(p)}")`;
  im.src=V.hd.has(p.n)?U.goc(p):U.vua(p);}
-function apply(anim){const im=curImg();im.style.transition=anim?'transform .22s ease':'none';im.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`;$('#zFit').textContent=V.s>1.01?'Vừa':'1:1';}
+/* zoom = đổi kích thước thật của ảnh (không dùng scale), để trình duyệt vẽ lại từ ảnh gốc 6000px => nét khi phóng to */
+function apply(anim){const im=curImg();im.style.transition=anim?'transform .22s ease,width .22s ease,height .22s ease':'none';im.style.width=V.fit[0]*V.s+'px';im.style.height=V.fit[1]*V.s+'px';im.style.transform=`translate(${V.x}px,${V.y}px)`;$('#zFit').textContent=V.s>1.01?'Vừa':'1:1';}
 function maxS(){const p=list[V.i];return Math.max(3,p.w/V.fit[0]*2);}
 function clampXY(){const[w,h]=V.fit,W=st.clientWidth,H=st.clientHeight,mx=Math.max(0,(w*V.s-W)/2),my=Math.max(0,(h*V.s-H)/2);V.x=Math.min(mx,Math.max(-mx,V.x));V.y=Math.min(my,Math.max(-my,V.y));}
 function zoomAt(ns,cx,cy,anim){ns=Math.min(maxS(),Math.max(1,ns));const r=st.getBoundingClientRect(),px=cx-r.left-r.width/2,py=cy-r.top-r.height/2;
@@ -300,7 +301,9 @@ function show(i){
  hdUI();vSelUI();$('#vHDm').classList.remove('on');
  const s=$('#vS').children[V.i];document.querySelectorAll('#vS img.cur').forEach(e=>e.classList.remove('cur'));if(s){s.classList.add('cur');s.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});}
  [V.i+2,V.i-2].forEach(k=>{const q=list[(k+list.length)%list.length];if(q){const im=new Image();im.src=U.vua(q);}});
- if(V.auto)loadHD();
+ /* màn hình cần nhiều điểm ảnh hơn bản xem 1600px (máy tính, iPad) → tải luôn ảnh gốc */
+ const vuaW=p.w>=p.h?1600:1600*p.w/p.h;
+ if(V.auto||V.fit[0]*(devicePixelRatio||1)>vuaW*1.1)loadHD();
  if(history.state&&history.state.v)history.replaceState({v:p.n},'');
 }
 function openV(i){V.open=true;vEl.classList.add('on');vEl.classList.remove('bare');document.body.style.overflow='hidden';
