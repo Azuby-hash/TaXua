@@ -1,12 +1,15 @@
 // Service worker: lưu trang và ảnh để xem offline. Ưu tiên bản đã lưu, có mạng thì cập nhật nền.
-const CACHE = 'taxua-offline'; // v2: thử lại ảnh lỗi
+const CACHE = 'taxua-offline'; // v3: cẩm nang chuyển sang cam-nang.html, trang ảnh là index.html
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'index.html', 'cam-nang.html', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'])).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  const isPage = e.request.mode === 'navigate' || /index\.html$|\/$/.test(new URL(e.request.url).pathname);
+  const u = new URL(e.request.url);
+  // ảnh gốc trên GitHub Releases (mỗi ảnh ~10–14 MB) và bản xem 1600px: không lưu vào máy, để trình duyệt tải thẳng
+  if (/(^|\.)github\.com$|githubusercontent\.com$/.test(u.hostname) || u.pathname.includes('/drive-anh-xem/vua/')) return;
+  const isPage = e.request.mode === 'navigate' || /index\.html$|cam-nang\.html$|\/$/.test(u.pathname);
   e.respondWith(caches.open(CACHE).then(async c => {
     const hit = await c.match(e.request, { ignoreSearch: true });
     const get = () => fetch(e.request).then(r => { if (r && (r.ok || r.type === 'opaque')) c.put(e.request, r.clone()).catch(() => {}); return r; });
